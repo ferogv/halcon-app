@@ -1,224 +1,117 @@
-# Halcón Web Application
+# Halcón Web Application — Learning Outcome 2 Deliverable
 
-## 📌 Project Overview
-**Halcón** is a construction material distributor that requires a web application to automate its internal processes.  
-The system allows customers to check the status of their orders using their **customer number** and **invoice number**, while company staff manage the full order lifecycle through an **administrative dashboard**.
+## Project summary
+Halcón is a Laravel backend that implements the logical part of an order-tracking system for a construction-material distributor.  
+This deliverable completes Learning Outcome 2: models, relationships, migrations, controllers, seeders/factories and minimal views required for evaluation.
 
----
+## Learning Outcome 2 mapping (academic criteria)
+- **Models**: Role, User, Order, OrderStatusHistory, Photo — with Eloquent relationships (hasMany / belongsTo).  
+- **Migrations**: tables with primary keys, foreign keys, indexes and soft deletes.  
+- **Controllers**: PublicController, OrderController, UserController, HomeController — covering CRUD, status changes, photo uploads, soft-delete/restore.  
+- **Seeders / Factories**: deterministic seeders populate roles, users and sample orders/photos for testing.  
+- **Views**: minimal Blade views (public search; protected dashboard, users, orders including trash/archive).  
+- **Additional**: storage link and seeded placeholder images for evidence.
 
-## 🚀 Features
-- Public order status lookup (with delivery photo if status = Delivered).
-- Order lifecycle management: Ordered → In process → In route → Delivered.
-- Role-based access:
-  - **Admin**: manage users and roles.
-  - **Sales**: register new orders.
-  - **Purchasing**: handle external material acquisitions.
-  - **Warehouse**: prepare orders, update status.
-  - **Route**: upload photos (load & delivery), update status.
-- Logical deletion and restoration of orders.
-- Search orders by invoice, customer number, date, or status.
+## Repository layout (relevant)
+- `backend/` — Laravel application used for this deliverable  
+  - `app/` — models and controllers  
+  - `database/migrations/` — migrations for LO2  
+  - `database/seeders/` — seeders to populate test data  
+  - `resources/views/` — minimal views (public search, dashboard, users, orders)  
+  - `storage/app/public/orders/` — seeded evidence images  
+  - `public/storage/orders/` — storage link for browser access
 
----
+## Local environment assumptions
+- OS: Windows (PowerShell commands provided).  
+- PHP: 7.2+ (Laravel 7 recommended).  
+- Composer installed.  
+- MySQL 5.7+ (if older, change `json` columns to `text` in migrations).  
+- Project path used in this submission:
+  `C:\Users\ferog\OneDrive - Universidad Tecmilenio\8 Semestre\Diseño de Aplicaciones Web\halcon-app\backend`
 
-## 🛠 Methodology
-We chose a **Kanban-based Agile approach**:
-- Visualize workflow with columns: Backlog → In Progress → Review → Testing → Done.
-- Continuous delivery of small increments.
-- Flexibility to adapt to evolving requirements.
-- Clear Definition of Done: code merged, tested, documented, and deployed.
+> Note: pause OneDrive sync during composer, migrations and file uploads to avoid file locks.
 
----
+## Quick start (exact commands to run from the backend folder)
 
-## 📊 Diagrams
+1. Change directory
 
-### BPMN Diagram
-```mermaid
-flowchart TB
-  subgraph Sales
-    S1([Customer places order])
-    S2[Enter order into system]
-  end
-  subgraph Warehouse
-    W1[Verify stock]
-    G1{In stock?}
-    W2[Prepare order]
-    W3[Set status In process]
-    W4[Set status In route]
-  end
-  subgraph Purchasing
-    P1[Purchase missing materials]
-  end
-  subgraph Route
-    R1[Upload load photo]
-    R2[Deliver order]
-    R3[Upload delivery photo]
-    R4[Set status Delivered]
-  end
-  S1 --> S2 --> W1 --> G1
-  G1 -- Yes --> W2 --> W3 --> W4 --> R1 --> R2 --> R3 --> R4
-  G1 -- No --> P1 --> W2
-```
+    cd "C:\Users\ferog\OneDrive - Universidad Tecmilenio\8 Semestre\Diseño de Aplicaciones Web\halcon-app\backend"
 
-### Use Case Diagram
-```mermaid
-usecaseDiagram
-  actor Customer
-  actor Sales
-  actor Warehouse
-  actor Purchasing
-  actor Route
-  actor Admin
+2. Install dependencies (if needed)
 
-  Customer --> (Check order status)
-  Customer --> (View delivery photo)
+    composer install
+    npm install
+    npm run dev
 
-  Sales --> (Register order)
+3. Environment file and app key
 
-  Warehouse --> (Change status to In process)
-  Warehouse --> (Change status to In route)
+    cp .env.example .env
+    php artisan key:generate
+    # Edit .env to set DB_DATABASE, DB_USERNAME and DB_PASSWORD
 
-  Purchasing --> (Manage purchase of materials)
+4. Create database (example)
 
-  Route --> (Upload load photo)
-  Route --> (Upload delivery photo)
-  Route --> (Change status to Delivered)
+    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS halcon_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    php artisan config:clear
 
-  Admin --> (Manage users and roles)
-  Admin --> (View all orders)
-  Admin --> (Restore deleted orders)
-```
+5. Ensure folders and storage link
 
-### Activity Diagram
-```mermaid
-flowchart TD
-  A([Start]) --> B[Sales registers order]
-  B --> C[Status = Ordered]
-  C --> D[Warehouse verifies stock]
-  D --> E{Stock available?}
-  E -- Yes --> F[Prepare order]
-  E -- No --> G[Purchasing acquires materials] --> F
-  F --> H[Status = In process]
-  H --> I[Warehouse sets status In route]
-  I --> J[Route uploads load photo]
-  J --> K[Deliver order]
-  K --> L[Route uploads delivery photo]
-  L --> M[Status = Delivered]
-  M --> N([End])
-```
+    New-Item -ItemType Directory -Path bootstrap\cache -Force
+    New-Item -ItemType Directory -Path storage\app\public\orders -Force
+    php artisan storage:link
 
-### Class Diagram
-```mermaid
-classDiagram
-  class User {
-    +int id
-    +string name
-    +string email
-    +string password_hash
-    +Role role
-  }
-  class Role {
-    +int id
-    +string name
-  }
-  class Order {
-    +int id
-    +string invoice_number
-    +string customer_number
-    +string customer_name
-    +string fiscal_data
-    +string delivery_address
-    +string notes
-    +datetime ordered_at
-    +string status
-    +bool deleted_flag
-  }
-  class OrderStatusHistory {
-    +int id
-    +int order_id
-    +string status
-    +int changed_by
-    +datetime changed_at
-  }
-  class Photo {
-    +int id
-    +int order_id
-    +string type
-    +string url
-    +int uploaded_by
-    +datetime uploaded_at
-  }
-  Role "1" -- "many" User
-  User "1" -- "many" Order
-  Order "1" -- "many" OrderStatusHistory
-  Order "1" -- "many" Photo
-```
+6. Migrate and seed
 
-### ER Diagram
-```mermaid
-erDiagram
-  ROLES {
-    int id PK
-    string name
-  }
-  USERS {
-    int id PK
-    string name
-    string email
-    string password_hash
-    int role_id FK
-  }
-  ORDERS {
-    int id PK
-    string invoice_number
-    string customer_number
-    string customer_name
-    text fiscal_data
-    string delivery_address
-    text notes
-    datetime ordered_at
-    enum status
-    bool deleted_flag
-    int created_by FK
-  }
-  ORDER_STATUS_HISTORY {
-    int id PK
-    int order_id FK
-    enum status
-    int changed_by FK
-    datetime changed_at
-  }
-  PHOTOS {
-    int id PK
-    int order_id FK
-    enum type
-    string url
-    int uploaded_by FK
-    datetime uploaded_at
-  }
-  ROLES ||--o{ USERS : "has"
-  USERS ||--o{ ORDERS : "creates"
-  ORDERS ||--o{ ORDER_STATUS_HISTORY : "tracks"
-  ORDERS ||--o{ PHOTOS : "has"
-  USERS ||--o{ ORDER_STATUS_HISTORY : "changes"
-  USERS ||--o{ PHOTOS : "uploads"
-```
+    composer dump-autoload
+    php artisan migrate:fresh --seed
 
-## Database
-MySQL chosen for compatibility with XAMPP and Workbench.
+7. (Optional) Create small placeholder images
 
-Normalized to 3NF.
+    fsutil file createnew storage\app\public\orders\INV-1004-delivery.jpg 1024
+    fsutil file createnew storage\app\public\orders\INV-1003-load.jpg 1024
 
-Includes roles, users, orders, order status history, and photos.
+8. Serve the app
 
-## Reflection
-This project demonstrates how to translate business requirements into a structured web application:
+    php artisan serve
+    # Open http://127.0.0.1:8000
 
-Analysis: Broke down requirements into entities, roles, and workflows.
+## Seeded test credentials (for evaluation)
+- **Admin**: `admin@halcon.local` / `Password123!`  
+- **Sales**: `alice.sales@halcon.local` / `Password123!`  
+- **Route**: `diana.route@halcon.local` / `Password123!`
 
-Design: Used BPMN, use case, activity, class, and ER diagrams to visualize the system.
+> Do not push production secrets. These credentials are for local testing only.
 
-Database: Normalized schema ensures data integrity and scalability.
+## Acceptance checklist (what the grader should verify)
 
-Methodology: Kanban allowed iterative delivery and adaptability.
+### Public (no login)
+- [ ] Visit root (`/`) and search by invoice number (e.g., `INV-1004`, `INV-1003`, `INV-1001`).  
+- [ ] If an order is *Delivered*, a delivery photo is shown on the public result.  
+- [ ] If an order is *In process*, the process name and date are shown.
 
-Learning: Reinforced the importance of role-based access, logical deletion, and evidence tracking in real-world systems.
+### Protected (login required)
+- [ ] Login with seeded Admin credential and land on Dashboard.  
+- [ ] Users: list all users (active/inactive), create user with role assignment, edit user, toggle active status.  
+- [ ] Orders: list (newest first), create order, update order, change status through lifecycle (Ordered → In process → In route → Delivered).  
+- [ ] Photo evidence: when status is *In route* or *Delivered*, upload photo evidence; files saved to `storage/app/public/orders` and accessible via `/storage/orders/`.  
+- [ ] Soft-delete an order and confirm it appears in Trash; restore archived orders.
+
+### Database and files
+- [ ] Confirm roles, users and sample orders exist (using tinker or DB client).  
+- [ ] Confirm storage link exists and photos are accessible under `/storage/orders`.
+
+## Implementation notes (grading rationale)
+- Models implement required relationships (e.g., `Order->photos()`, `Order->statusHistory()`, `User->role()`).  
+- Migrations include FK constraints, indexes and soft-deletes to meet the rubric.  
+- Controllers implement CRUD, status flow and photo upload/archive/restore flows.  
+- Views are minimal and functional — focus on behavior and business logic for assessment.  
+- Seeders provide deterministic data so graders can reproduce scenarios.
+
+## Troubleshooting (common issues and quick fixes)
+- 404 after login: ensure `/home` route exists or set `LoginController::$redirectTo = '/dashboard'`. `HomeController` in the project returns the dashboard.  
+- Seeder classes not found: run `composer dump-autoload` and verify `composer.json` PSR-4 mapping for `Database\Seeders`.  
+- MySQL < 5.7: change `fiscal_data` column from `json()` to `text()` in migrations and adjust model casts.  
+- OneDrive locks: pause sync or move project to a non‑synced folder during composer/migrations/uploads.
+
+## Git notes
+Generated and local files are excluded from version control (`.gitignore`): `node_modules/`, `vendor/`, `public/storage`, `storage/framework/views`, `storage/framework/sessions`, `storage/logs`, debug scripts and local seed output files.
