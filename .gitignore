@@ -1,0 +1,36 @@
+# Laravel / local generated
+/backend/vendor/
+/backend/node_modules/
+/backend/public/hot
+/backend/public/storage/
+/backend/.env
+/backend/.env.backup
+/backend/.phpunit.result.cache
+/backend/npm-debug.log
+/backend/yarn-error.log
+
+# Storage and runtime artifacts (keep .gitignore files in storage tree)
+backend/storage/app/public/**
+!backend/storage/app/public/.gitignore
+backend/storage/framework/cache/*
+backend/storage/framework/views/*
+backend/storage/framework/sessions/*
+backend/storage/logs/*
+
+# Composer / build artifacts
+/backend/composer.lock
+/backend/package-lock.json
+
+# IDE / OS files
+/.vscode/
+/.idea/
+Thumbs.db
+.DS_Store
+
+# Local debug and temporary files (remove these from repo)
+backend/run_seeders.php
+backend/check_autoload.php
+backend/check_seeders.php
+backend/run-seeders-output.txt
+backend/seed-*.txt
+backend/seed-*.log
